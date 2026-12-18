@@ -1,5 +1,9 @@
 # Toy planı
 
+Canlı: https://abiyevnurlan.github.io/toy-plan/
+
+**Kimə lazımdır:** toy və ya nişan təşkil edən ailələrə. Kimin kiminlə oturacağını və büdcəni əl ilə hesablamağa ehtiyac qalmır.
+
 Azərbaycan dilində toy planlayıcısı: qonaq siyahısı, "birlikdə / ayrı" qaydaları, masa planı, büdcə və nəmər, çap/PDF, JSON ixrac/idxal.
 
 ## İşə salmaq
@@ -10,7 +14,7 @@ Quraşdırma və yığma (build) yoxdur. ES modul olduğu üçün fayldan deyil,
 python -m http.server 8765
 ```
 
-Sonra `http://localhost:8765/toy-plan/` (layihə kökündən işə salındıqda).
+Sonra `http://localhost:8765/`.
 
 ## Fayllar
 
