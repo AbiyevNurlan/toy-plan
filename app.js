@@ -7,7 +7,7 @@ const money = (v) => `${Math.round(v).toLocaleString('ru-RU')} ₼`;
 const SIDES = { oglan: 'Oğlan evi', qiz: 'Qız evi', '': 'Ortaq' };
 const MONEY = ['perHead', 'guests', 'hall', 'music', 'photo', 'other', 'avgGift'];
 const uid = () => 'g' + Math.random().toString(36).slice(2, 10);
-const empty = () => ({ guests: [], together: [], apart: [], tableSize: 10, seed: 1, tables: null, money: {} });
+const empty = () => ({ guests: [], together: [], apart: [], tableSize: 10, seed: 1, tables: null, money: {}, couple: { a: '', b: '' } });
 
 // Saxlanmış və ya idxal edilmiş məlumatı təmizləyir
 function clean(d) {
@@ -31,6 +31,7 @@ function clean(d) {
     s.tables = d.tables.filter(Array.isArray).map((t) => t.filter((id) => seen.has(id) && !used.has(id) && used.add(id))).filter((t) => t.length);
   }
   for (const k of MONEY) if (d.money?.[k] !== undefined && d.money[k] !== '') s.money[k] = num(d.money[k]);
+  for (const k of ['a', 'b']) s.couple[k] = String(d.couple?.[k] ?? '').slice(0, 30);
   return s;
 }
 
@@ -58,7 +59,7 @@ function renderGuests() {
   $('#find-label').hidden = state.guests.length < 6;
   const q = $('#find').value.trim().toLocaleLowerCase('az');
   $('#guest-list').innerHTML = state.guests.filter((g) => `${g.name} ${g.group}`.toLocaleLowerCase('az').includes(q))
-    .map((g) => `<li><span>${esc(g.name)}<small>${g.party} nəfər · ${SIDES[g.side]}${g.group ? ` · ${esc(g.group)}` : ''}</small></span><button type="button" data-remove="${esc(g.id)}" aria-label="${esc(g.name)}: sil">×</button></li>`).join('');
+    .map((g, i) => `<li style="--d:${Math.min(i, 14) * 35}ms"><b class="count side-${g.side || 'o'}" aria-hidden="true">${g.party}</b><span>${esc(g.name)}<small>${g.party} nəfər · ${SIDES[g.side]}${g.group ? ` · ${esc(g.group)}` : ''}</small></span><button type="button" data-remove="${esc(g.id)}" aria-label="${esc(g.name)}: sil">×</button></li>`).join('');
   $('#groups').innerHTML = [...new Set(state.guests.map((g) => g.group).filter(Boolean))].map((v) => `<option value="${esc(v)}">`).join('');
 }
 
@@ -104,67 +105,131 @@ function problems(m) {
   return out;
 }
 
-const chip = (g) => `<button type="button" class="chip" draggable="true" data-guest="${esc(g.id)}" aria-pressed="${picked === g.id}">${esc(g.name)}<small>${g.party}</small></button>`;
-const dots = (n, size) => Array.from({ length: size }, (_, i) => `<i class="${i < n ? 'full' : ''}" style="--a:${(360 / size) * i}deg"></i>`).join('');
+const chip = (g) => `<button type="button" class="chip side-${g.side || 'o'}" draggable="true" data-guest="${esc(g.id)}" data-key="n:${esc(g.id)}" aria-pressed="${picked === g.id}">${esc(g.name)}<small>${g.party}</small></button>`;
+const initial = (name) => esc([...name.trim()][0]?.toLocaleUpperCase('az') ?? '');
+
+// Dairəvi masa: hər oturacaq bir nəfərdir; bir dəvətin adamları yanaşı oturur
+function roundTable(ids, i, m) {
+  const sat = ids.flatMap((id) => Array.from({ length: m.get(id).party }, (_, k) => ({ g: m.get(id), k })));
+  const count = Math.max(state.tableSize, sat.length);
+  const size = Math.max(18, Math.min(38, Math.floor(720 / count)));
+  const seats = Array.from({ length: count }, (_, n) => {
+    const a = (n / count) * 2 * Math.PI - Math.PI / 2;
+    const pos = `left:${(50 + 42 * Math.cos(a)).toFixed(2)}%;top:${(50 + 42 * Math.sin(a)).toFixed(2)}%`;
+    const s = sat[n];
+    if (!s) return `<i class="seat free" style="${pos}"></i>`;
+    return `<button type="button" class="seat side-${s.g.side || 'o'}" style="${pos}" draggable="true" data-guest="${esc(s.g.id)}" data-key="s:${esc(s.g.id)}:${s.k}" aria-label="${esc(s.g.name)}" aria-pressed="${picked === s.g.id}" tabindex="${s.k ? -1 : 0}" title="${esc(s.g.name)}">${initial(s.g.name)}</button>`;
+  }).join('');
+  const target = picked && !ids.includes(picked);
+  const centre = target
+    ? `<button type="button" class="cloth target" data-to="${i}" aria-label="Masa ${i + 1}-ə köçür"><b>${i + 1}</b><span>bura köçür</span></button>`
+    : `<div class="cloth"><b>${i + 1}</b><span>${sat.length} / ${state.tableSize} yer</span></div>`;
+  return `<div class="round" style="--s:${size}px">${centre}${seats}</div>`;
+}
+
+// Köçürmə animasiyası: hər oturacaq və ad köhnə yerindən yenisinə süzülür
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function positions() {
+  return new Map([...document.querySelectorAll('#plan [data-key]')].map((el) => { const r = el.getBoundingClientRect(); return [el.dataset.key, [r.left + scrollX, r.top + scrollY]]; }));
+}
+function glide(before) {
+  if (still.matches || !before.size) return;
+  let n = 0;
+  for (const el of document.querySelectorAll('#plan [data-key]')) {
+    const from = before.get(el.dataset.key);
+    const r = el.getBoundingClientRect();
+    if (!from) continue;
+    const dx = from[0] - r.left - scrollX, dy = from[1] - r.top - scrollY;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    const base = el.classList.contains('seat') ? 'translate(-50%,-50%)' : '';
+    el.animate([{ transform: `translate(${dx}px,${dy}px) ${base}`, zIndex: 5 }, { transform: `translate(0,0) ${base}`, zIndex: 5 }],
+      { duration: 900, delay: Math.min(n++, 30) * 12, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+  }
+}
 
 function renderPlan() {
   const m = byId();
   $('#size').value = state.tableSize;
   $('#again').hidden = !state.tables;
   $('#move-hint').hidden = !state.tables;
+  $('#legend').hidden = !state.tables;
   if (picked && !m.has(picked)) picked = null;
   $('#mover').hidden = !picked;
   if (picked) $('#mover span').textContent = `${m.get(picked).name}: masanı seçin`;
   if (!state.tables) {
-    $('#status').textContent = state.guests.length ? `${people()} nəfər gözləyir.` : 'Əvvəlcə qonaq əlavə edin.';
+    $('#status').textContent = state.guests.length ? `${people()} nəfər masasını gözləyir.` : 'Əvvəlcə qonaq əlavə edin.';
     $('#problems').innerHTML = ''; $('#plan').innerHTML = '';
     return;
   }
+  const before = positions();
   const found = problems(m);
   const placed = new Set(state.tables.flat());
   const waiting = state.guests.filter((g) => !placed.has(g.id));
-  $('#status').textContent = `${state.tables.length} masa · ${found.length ? `${found.length} problem` : 'qaydalar pozulmayıb'}${waiting.length ? ` · ${waiting.length} dəvət yerləşdirilməyib` : ''}`;
+  $('#status').textContent = `${state.tables.length} masa · ${found.length ? `${found.length} problem` : 'bütün qaydalar qorunub'}${waiting.length ? ` · ${waiting.length} dəvət yerləşdirilməyib` : ''}`;
   $('#problems').innerHTML = found.map((p) => `<li>${esc(p.text)}</li>`).join('');
   const cards = state.tables.map((t, i) => {
-    const n = seatsOf(t, m), bad = found.some((p) => p.tables.includes(i));
-    return `<article class="table${bad ? ' bad' : ''}" data-table="${i}" style="animation-delay:${Math.min(i, 10) * 40}ms">
-      <div class="table-head"><div class="round" aria-hidden="true">${dots(n, state.tableSize)}<b>${i + 1}</b></div><p><strong>Masa ${i + 1}</strong>${n} / ${state.tableSize} nəfər</p></div>
-      <div class="chips">${t.map((id) => chip(m.get(id))).join('')}</div>
-      ${picked && !t.includes(picked) ? `<button type="button" class="drop" data-to="${i}">Masa ${i + 1}-ə köçür</button>` : ''}</article>`;
+    const bad = found.some((p) => p.tables.includes(i));
+    return `<article class="table${bad ? ' bad' : ''}" data-table="${i}" style="--d:${Math.min(i, 8) * 70}ms" aria-label="Masa ${i + 1}: ${seatsOf(t, m)} / ${state.tableSize} nəfər">
+      ${roundTable(t, i, m)}<div class="chips">${t.map((id) => chip(m.get(id))).join('')}</div></article>`;
   });
-  if (waiting.length) cards.unshift(`<article class="table bad" data-table="-1"><strong>Yerləşdirilməyənlər</strong><div class="chips">${waiting.map(chip).join('')}</div></article>`);
-  cards.push(`<article class="table" data-table="${state.tables.length}"><strong>Yeni masa</strong><button type="button" class="drop" data-to="${state.tables.length}">${picked ? 'Yeni masaya köçür' : 'Qonağı bura sürükləyin'}</button></article>`);
+  if (waiting.length) cards.unshift(`<article class="table bad" data-table="-1"><h3>Yerləşdirilməyənlər</h3><div class="chips">${waiting.map(chip).join('')}</div></article>`);
+  cards.push(`<article class="table new" data-table="${state.tables.length}"><button type="button" class="drop" data-to="${state.tables.length}">${picked ? 'Yeni masaya köçür' : '+ Yeni masa: qonağı bura sürükləyin'}</button></article>`);
+  const settled = before.size > 0;
+  $('#plan').classList.toggle('settled', settled);
   $('#plan').innerHTML = cards.join('');
+  glide(before);
 }
 
 function move(id, to) {
   if (!state.tables || !byId().has(id) || to < 0) return;
-  const tables = state.tables.map((t) => t.filter((x) => x !== id));
+  const tables = state.tables.map((t) => [...t]);
+  const from = tables.findIndex((t) => t.includes(id));
+  if (from === to) return;
+  if (from >= 0) tables[from].splice(tables[from].indexOf(id), 1);
   (tables[to] ||= []).push(id);
   state.tables = tables.filter((t) => t.length);
   picked = null;
   save(); renderPlan();
 }
 
-let solverModule;
-const solver = () => (solverModule ||= import('./solver.js').catch((e) => { solverModule = null; throw e; }));
+// Hesablama Web Worker-də aparılır
+function runSolver(input) {
+  return new Promise((ok, no) => {
+    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const end = (fn, v) => { w.terminate(); fn(v); };
+    w.onmessage = ({ data }) => (data.error ? end(no, new Error(data.error)) : end(ok, data.result));
+    w.onerror = (e) => end(no, new Error(e.message || 'worker'));
+    w.postMessage(input);
+  });
+}
 
+let busy = false;
 async function solve() {
+  if (busy) return;
   if (!state.guests.length) return toast('Əvvəlcə qonaq əlavə edin.');
+  const { guests, tableSize, together, apart, seed } = state;
+  const input = JSON.stringify({ guests, tableSize, together, apart, seed });
+  const setBusy = (v) => { busy = v; $('#tables').classList.toggle('busy', v); $('#solve').disabled = $('#again').disabled = v; };
+  setBusy(true);
+  $('#status').textContent = 'Masalar düzülür…';
   try {
-    const { solveSeating } = await solver();
-    $('#status').textContent = 'Hesablanır…';
-    await new Promise((ok) => setTimeout(ok, 30));
-    const { guests, tableSize, together, apart, seed } = state;
-    const r = solveSeating(structuredClone({ guests, tableSize, together, apart, seed }));
+    const r = await runSolver(JSON.parse(input));
+    const s = state;
+    if (JSON.stringify({ guests: s.guests, tableSize: s.tableSize, together: s.together, apart: s.apart, seed: s.seed }) !== input) { toast('Siyahı dəyişdi. Masaları yenidən düzün.'); renderPlan(); return; }
     state.tables = r.tables.filter((t) => t.length);
     picked = null;
     save(); renderPlan();
   } catch (e) {
     console.error(e);
+    renderPlan();
     toast('Masaları düzmək alınmadı. Səhifəni yeniləyin.');
+  } finally {
+    setBusy(false);
   }
 }
+
+let solverModule;
+const solver = () => (solverModule ||= import('./solver.js').catch((e) => { solverModule = null; throw e; }));
 
 // --- büdcə ---
 async function renderMoney() {
@@ -190,17 +255,38 @@ function renderSheet() {
   const line = (g) => `<li>${esc(g.name)} (${g.party})</li>`;
   const placed = new Set((state.tables || []).flat());
   const rest = state.guests.filter((g) => !placed.has(g.id));
-  $('#sheet').innerHTML = `<h1>Toy planı</h1><p>${state.guests.length} dəvət · ${people()} nəfər</p>`
+  const { a, b } = state.couple;
+  $('#sheet').innerHTML = `<h1>${a || b ? esc([a, b].filter(Boolean).join(' & ')) : 'Toy planı'}</h1><p>${state.guests.length} dəvət · ${people()} nəfər</p>`
     + (state.tables || []).map((t, i) => `<div><h2>Masa ${i + 1} — ${seatsOf(t, m)} nəfər</h2><ul>${t.map((id) => line(m.get(id))).join('')}</ul></div>`).join('')
     + (rest.length ? `<h2>${state.tables ? 'Yerləşdirilməyənlər' : 'Qonaqlar'}</h2><ul>${rest.map(line).join('')}</ul>` : '');
 }
 addEventListener('beforeprint', renderSheet);
 
 // --- görünüş ---
-const VIEWS = ['guests', 'rules', 'tables', 'money', 'file'];
-const current = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'guests');
+const VIEWS = ['home', 'guests', 'rules', 'tables', 'money', 'file'];
+const current = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home');
+// Uzun adlar kəsilməsin deyə şrift kiçildilir
+function fitNames() {
+  const inputs = [$('#name-a'), $('#name-b')];
+  inputs.forEach((el) => { el.style.fontSize = ''; });
+  let size = parseFloat(getComputedStyle(inputs[0]).fontSize);
+  while (size > 18 && inputs.some((el) => el.scrollWidth > el.clientWidth)) {
+    size -= 1;
+    inputs.forEach((el) => { el.style.fontSize = `${size}px`; });
+  }
+}
+document.fonts?.ready.then(() => { if (!$('#home').hidden) fitNames(); });
+function renderHome() {
+  for (const k of ['a', 'b']) { const el = $(`#name-${k}`); if (document.activeElement !== el) el.value = state.couple[k]; }
+  fitNames();
+  $('#stats').innerHTML = state.guests.length
+    ? `<div><dt>dəvət</dt><dd>${state.guests.length}</dd></div><div><dt>nəfər</dt><dd>${people()}</dd></div><div><dt>masa</dt><dd>${state.tables ? state.tables.length : '—'}</dd></div>`
+    : '';
+  $('#try').hidden = !!state.guests.length;
+}
 function render() {
   const view = current();
+  if (view === 'home') renderHome();
   if (view === 'guests') renderGuests();
   if (view === 'rules') renderRules();
   if (view === 'tables') renderPlan();
@@ -304,6 +390,8 @@ $('#rule').addEventListener('submit', (e) => {
   e.target.reset();
   changed();
 });
+
+for (const k of ['a', 'b']) $(`#name-${k}`).addEventListener('input', (e) => { state.couple[k] = e.target.value; save(); fitNames(); });
 
 $('#solve').onclick = solve;
 $('#again').onclick = () => { state.seed += 1; solve(); };

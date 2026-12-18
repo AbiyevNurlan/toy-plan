@@ -3,25 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f3ee">
+<meta name="theme-color" content="#f4ede1">
 <title>Toy planı</title>
 <meta name="description" content="Qonaq siyahısı, masa planı və toy büdcəsi. Məlumat yalnız sizin brauzerdə qalır.">
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Manrope:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <p class="brand">Toy planı</p>
+  <a class="brand" href="#home">Toy planı</a>
   <nav aria-label="Bölmələr">
-    <a href="#guests">Qonaqlar</a><a href="#rules">Qaydalar</a><a href="#tables">Masalar</a><a href="#money">Büdcə</a><a href="#file">Fayl</a>
+    <a href="#guests"><i>I</i>Qonaqlar</a><a href="#rules"><i>II</i>Qaydalar</a><a href="#tables"><i>III</i>Masalar</a><a href="#money"><i>IV</i>Büdcə</a><a href="#file"><i>V</i>Arxiv</a>
   </nav>
 </header>
 
 <main>
   <noscript><p>Bu alət üçün JavaScript lazımdır.</p></noscript>
 
+  <section id="home" hidden>
+    <img class="cover" src="https://images.unsplash.com/photo-1636750389199-eae26ab7f3cf?auto=format&amp;fit=crop&amp;q=75&amp;w=1400&amp;h=1800" alt="Tünd süfrədə narlar">
+    <div class="invite">
+      <p class="eyebrow">Toy planı</p>
+      <h1 class="couple">
+        <input id="name-a" maxlength="30" placeholder="Gəlin" aria-label="Gəlinin adı" autocomplete="off">
+        <span aria-hidden="true">&amp;</span>
+        <input id="name-b" maxlength="30" placeholder="Bəy" aria-label="Bəyin adı" autocomplete="off">
+      </h1>
+      <p class="lead">Kim gələcək, kim kiminlə oturacaq, toy neçəyə başa gələcək.</p>
+      <dl id="stats"></dl>
+      <a class="button main" href="#guests">Siyahıya keç</a>
+      <button type="button" class="link" id="try" data-act="sample">Nümunə ilə sınayın</button>
+    </div>
+  </section>
+
   <section id="guests" hidden>
+    <div class="chapter">
+    <p class="num">I</p>
     <h1>Qonaqlar</h1>
+    <p class="lead">Toy adamla gözəldir. Hər dəvəti bir sətirə yazın.</p>
+    <p class="orn" aria-hidden="true">◆</p>
+    </div>
     <p class="sum" id="guest-sum"></p>
     <div class="empty" id="empty">
       <p>Qonaqları bir-bir əlavə edin, hazır siyahını yapışdırın və ya əvvəlcə nümunə ilə sınayın.</p>
@@ -46,8 +69,12 @@
   </section>
 
   <section id="rules" hidden>
+    <div class="chapter">
+    <p class="num">II</p>
     <h1>Qaydalar</h1>
-    <p class="hint">Kim bir masada olsun, kim ayrı otursun.</p>
+    <p class="lead">Kim bir süfrədə olsun, kim ayrı otursun.</p>
+    <p class="orn" aria-hidden="true">◆</p>
+    </div>
     <form id="rule">
       <label class="wide">Birinci<select name="a" required></select></label>
       <label class="wide">İkinci<select name="b" required></select></label>
@@ -59,13 +86,20 @@
   </section>
 
   <section id="tables" hidden>
+    <div class="chapter">
+    <img class="arch" src="https://images.unsplash.com/photo-1632528011905-54e2464961f4?auto=format&amp;fit=crop&amp;q=70&amp;w=900&amp;h=720" alt="" style="object-position:50% 50%">
+    <p class="num">III</p>
     <h1>Masa planı</h1>
+    <p class="lead">Hər dairə bir süfrə, hər nöqtə bir qonaq.</p>
+    <p class="orn" aria-hidden="true">◆</p>
+    </div>
     <div class="controls">
       <label>Masada yer<input id="size" type="number" min="2" max="30" inputmode="numeric"></label>
       <button type="button" class="main" id="solve">Masaları düz</button>
       <button type="button" id="again" hidden>Başqa variant</button>
     </div>
     <p id="status" role="status"></p>
+    <p id="legend" class="legend" hidden><span class="side-oglan">Oğlan evi</span><span class="side-qiz">Qız evi</span><span class="side-o">Ortaq</span></p>
     <ul id="problems"></ul>
     <p class="hint" id="move-hint" hidden>Köçürmək üçün qonağa toxunun, sonra masanı seçin. Kompüterdə sürükləmək də olar.</p>
     <div id="plan"></div>
@@ -73,7 +107,13 @@
   </section>
 
   <section id="money" hidden>
+    <div class="chapter">
+    <img class="arch" src="https://images.unsplash.com/photo-1751257567128-a90534b263e6?auto=format&amp;fit=crop&amp;q=70&amp;w=900&amp;h=720" alt="" style="object-position:50% 75%">
+    <p class="num">IV</p>
     <h1>Büdcə və nəmər</h1>
+    <p class="lead">Xərci əvvəlcədən görün, sonra arxayın oynayın.</p>
+    <p class="orn" aria-hidden="true">◆</p>
+    </div>
     <form id="budget" novalidate>
       <label>Adambaşı yemək, ₼<input name="perHead" type="number" min="0" inputmode="decimal"></label>
       <label>Qonaq sayı<input name="guests" type="number" min="0" inputmode="numeric"></label>
@@ -89,7 +129,12 @@
   </section>
 
   <section id="file" hidden>
-    <h1>Fayl</h1>
+    <div class="chapter">
+    <p class="num">V</p>
+    <h1>Arxiv</h1>
+    <p class="lead">Planı çap edin, saxlayın, başqa cihaza köçürün.</p>
+    <p class="orn" aria-hidden="true">◆</p>
+    </div>
     <p>Məlumat yalnız bu brauzerdə saxlanır, heç bir serverə göndərilmir. Brauzer yaddaşı silinsə itə bilər, ona görə ehtiyat nüsxə saxlayın.</p>
     <div class="stack">
       <button type="button" id="print">Çap et və ya PDF saxla</button>
