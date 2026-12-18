@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ee">
+<title>Toy planı</title>
+<meta name="description" content="Qonaq siyahısı, masa planı və toy büdcəsi. Məlumat yalnız sizin brauzerdə qalır.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="brand">Toy planı</p>
+  <nav aria-label="Bölmələr">
+    <a href="#guests">Qonaqlar</a><a href="#rules">Qaydalar</a><a href="#tables">Masalar</a><a href="#money">Büdcə</a><a href="#file">Fayl</a>
+  </nav>
+</header>
+
+<main>
+  <noscript><p>Bu alət üçün JavaScript lazımdır.</p></noscript>
+
+  <section id="guests" hidden>
+    <h1>Qonaqlar</h1>
+    <p class="sum" id="guest-sum"></p>
+    <div class="empty" id="empty">
+      <p>Qonaqları bir-bir əlavə edin, hazır siyahını yapışdırın və ya əvvəlcə nümunə ilə sınayın.</p>
+      <button type="button" data-act="sample">Nümunə məlumatla doldur</button>
+    </div>
+    <form id="add">
+      <label class="wide">Ad<input name="name" required maxlength="80" autocomplete="off" placeholder="Məsələn: Rəşad və ailəsi"></label>
+      <label>Nəfər<input name="party" type="number" min="1" max="30" value="1" inputmode="numeric" required></label>
+      <label>Tərəf<select name="side"><option value="oglan">Oğlan evi</option><option value="qiz">Qız evi</option><option value="">Ortaq</option></select></label>
+      <label class="wide">Qrup<input name="group" maxlength="40" list="groups" autocomplete="off" placeholder="Qohum, dost, iş yoldaşı"></label>
+      <datalist id="groups"></datalist>
+      <button class="main wide">Əlavə et</button>
+    </form>
+    <details>
+      <summary>Siyahını yapışdır</summary>
+      <p class="hint">Hər sətirdə bir dəvət: <b>ad, nəfər sayı, qrup, tərəf</b>. Yalnız ad yazmaq da olar.</p>
+      <textarea id="paste" rows="6" aria-label="Qonaq siyahısı" placeholder="Rəşad və ailəsi, 4, Qohum, oğlan&#10;Aysel, 1, Dost, qız"></textarea>
+      <button type="button" id="paste-go">Siyahını əlavə et</button>
+    </details>
+    <label id="find-label">Axtar<input id="find" type="search" autocomplete="off"></label>
+    <ul id="guest-list" class="rows"></ul>
+  </section>
+
+  <section id="rules" hidden>
+    <h1>Qaydalar</h1>
+    <p class="hint">Kim bir masada olsun, kim ayrı otursun.</p>
+    <form id="rule">
+      <label class="wide">Birinci<select name="a" required></select></label>
+      <label class="wide">İkinci<select name="b" required></select></label>
+      <button name="kind" value="together">Birlikdə</button>
+      <button name="kind" value="apart">Ayrı</button>
+    </form>
+    <h2>Birlikdə</h2><ul id="together" class="rows"></ul>
+    <h2>Ayrı</h2><ul id="apart" class="rows"></ul>
+  </section>
+
+  <section id="tables" hidden>
+    <h1>Masa planı</h1>
+    <div class="controls">
+      <label>Masada yer<input id="size" type="number" min="2" max="30" inputmode="numeric"></label>
+      <button type="button" class="main" id="solve">Masaları düz</button>
+      <button type="button" id="again" hidden>Başqa variant</button>
+    </div>
+    <p id="status" role="status"></p>
+    <ul id="problems"></ul>
+    <p class="hint" id="move-hint" hidden>Köçürmək üçün qonağa toxunun, sonra masanı seçin. Kompüterdə sürükləmək də olar.</p>
+    <div id="plan"></div>
+    <div id="mover" hidden><span></span><button type="button" id="cancel">Ləğv et</button></div>
+  </section>
+
+  <section id="money" hidden>
+    <h1>Büdcə və nəmər</h1>
+    <form id="budget" novalidate>
+      <label>Adambaşı yemək, ₼<input name="perHead" type="number" min="0" inputmode="decimal"></label>
+      <label>Qonaq sayı<input name="guests" type="number" min="0" inputmode="numeric"></label>
+      <label>Zal, ₼<input name="hall" type="number" min="0" inputmode="decimal"></label>
+      <label>Musiqi, ₼<input name="music" type="number" min="0" inputmode="decimal"></label>
+      <label>Foto və video, ₼<input name="photo" type="number" min="0" inputmode="decimal"></label>
+      <label>Digər, ₼<input name="other" type="number" min="0" inputmode="decimal"></label>
+      <label class="wide">Orta nəmər (bir nəfərə), ₼<input name="avgGift" type="number" min="0" inputmode="decimal"></label>
+    </form>
+    <p class="hint">Qonaq sayı boş qalsa, siyahıdakı nəfər sayı götürülür.</p>
+    <dl id="result" aria-live="polite"></dl>
+    <p class="hint">Bu, sizin daxil etdiyiniz rəqəmlərə əsaslanan təxmindir. Nəmər əvvəlcədən bilinmir.</p>
+  </section>
+
+  <section id="file" hidden>
+    <h1>Fayl</h1>
+    <p>Məlumat yalnız bu brauzerdə saxlanır, heç bir serverə göndərilmir. Brauzer yaddaşı silinsə itə bilər, ona görə ehtiyat nüsxə saxlayın.</p>
+    <div class="stack">
+      <button type="button" id="print">Çap et və ya PDF saxla</button>
+      <button type="button" id="export">JSON ixrac et</button>
+      <label class="button">JSON idxal et<input type="file" id="import" accept=".json,application/json"></label>
+      <button type="button" data-act="sample">Nümunə məlumatla doldur</button>
+      <button type="button" id="clear">Hər şeyi sil</button>
+    </div>
+  </section>
+  <p id="toast" role="status"></p>
+</main>
+
+<div id="sheet" aria-hidden="true"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
